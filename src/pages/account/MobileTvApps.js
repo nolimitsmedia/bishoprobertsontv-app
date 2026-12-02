@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../api";
 import { confirmDialog } from "../../components/ui/Dialogs";
@@ -60,63 +60,18 @@ const IconAppleTV = ({ size = 16 }) => (
   </svg>
 );
 
-function Mono({ children }) {
-  return (
-    <span
-      style={{
-        fontFamily:
-          'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
-      }}
-    >
-      {children}
-    </span>
-  );
-}
-
 export default function MobileTVApps() {
   const [devices, setDevices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
 
-  // activation state
-  const [code, setCode] = useState("");
-  const [expiresAt, setExpiresAt] = useState(null);
-  const [, setTick] = useState(0); // just to force re-renders
-  const [activating, setActivating] = useState(false);
-  const tickRef = useRef(null);
-
-  // ✅ compute fresh on every render (no memoization with stale deps)
-  const secondsLeft = expiresAt
-    ? Math.max(
-        0,
-        Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 1000),
-      )
-    : 0;
-
-  const startTicker = () => {
-    if (tickRef.current) clearInterval(tickRef.current);
-    tickRef.current = setInterval(() => setTick((s) => s + 1), 1000);
-  };
-  const stopTicker = () => {
-    if (tickRef.current) {
-      clearInterval(tickRef.current);
-      tickRef.current = null;
-    }
-  };
-
-  useEffect(() => {
-    if (secondsLeft <= 0 && code) {
-      // expire UX
-      stopTicker();
-      setCode("");
-      setExpiresAt(null);
-    }
-  }, [secondsLeft, code]);
+  // Signing in a TV: the TV shows a 6-character code; the viewer enters it here.
+  const [tvCode, setTvCode] = useState("");
+  const [linking, setLinking] = useState(false);
+  const [linkMsg, setLinkMsg] = useState(null); // { tone: "ok" | "err", text }
 
   useEffect(() => {
     loadDevices();
-    return () => stopTicker();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function loadDevices() {
@@ -126,47 +81,62 @@ export default function MobileTVApps() {
       const { data } = await api.get("/devices");
       setDevices(Array.isArray(data?.items) ? data.items : []);
     } catch (e) {
-      console.error("load devices error:", e);
-      setErr("Failed to load devices.");
+      setErr("Your TVs could not be loaded. Please refresh the page.");
     } finally {
       setLoading(false);
     }
   }
 
-  async function makeActivationCode() {
-    setErr("");
-    setActivating(true);
+  async function linkTv(e) {
+    e.preventDefault();
+    const code = tvCode.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (code.length !== 6) {
+      setLinkMsg({
+        tone: "err",
+        text: "Enter the 6-character code shown on your TV.",
+      });
+      return;
+    }
+    setLinking(true);
+    setLinkMsg(null);
     try {
-      const { data } = await api.post("/devices/activation");
-      setCode(data?.code || "");
-      setExpiresAt(data?.expires_at || null);
-      startTicker();
-    } catch (e) {
-      console.error("activation start error:", e);
-      setErr(
-        e?.response?.data?.message ||
-          "Could not generate an activation code. Please try again.",
-      );
+      await api.post("/devices/activate", { user_code: code });
+      setTvCode("");
+      setLinkMsg({
+        tone: "ok",
+        text: "Done! Your TV will be signed in within a few seconds.",
+      });
+      window.setTimeout(loadDevices, 6000);
+    } catch (e2) {
+      setLinkMsg({
+        tone: "err",
+        text:
+          e2?.response?.data?.message ||
+          "That code didn't work. Please try again.",
+      });
     } finally {
-      setActivating(false);
+      setLinking(false);
     }
   }
 
   async function revoke(id) {
-    if (!(await confirmDialog("Remove this device?"))) return;
+    if (
+      !(await confirmDialog({
+        title: "Remove this TV?",
+        message:
+          "It will be signed out within a day. You can sign it in again any time.",
+        confirmLabel: "Remove",
+        danger: true,
+      }))
+    )
+      return;
     try {
       await api.delete(`/devices/${id}`);
       await loadDevices();
     } catch {
-      alert("Failed to remove device.");
+      setErr("That TV could not be removed. Please try again.");
     }
   }
-
-  const copy = async (text) => {
-    try {
-      await navigator.clipboard.writeText(String(text || ""));
-    } catch {}
-  };
 
   return (
     <div>
@@ -286,67 +256,82 @@ export default function MobileTVApps() {
         </div>
 
         <div>
-          <h3 style={{ marginTop: 0 }}>Link a TV</h3>
-          {code ? (
-            <div className="tv-card">
-              <div>
-                <div
-                  style={{ color: "#64748b", fontSize: 13, marginBottom: 6 }}
-                >
-                  Enter this code on your TV
-                </div>
-                <div
-                  style={{
-                    fontSize: 28,
-                    fontWeight: 900,
-                    letterSpacing: "0.14em",
-                    marginBottom: 6,
-                  }}
-                >
-                  <Mono>{code}</Mono>
-                </div>
-                <div style={{ color: "#64748b", fontSize: 12 }}>
-                  Expires in <b>{secondsLeft}s</b>
-                </div>
-              </div>
-              <div style={{ display: "grid", gap: 8 }}>
-                <button className="btn outline" onClick={() => copy(code)}>
-                  Copy
-                </button>
-                {/* Public route below makes this always accessible */}
-                <Link className="btn primary" to={`/activate?code=${code}`}>
-                  Open activation mock
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <button
-              className="btn primary"
-              onClick={makeActivationCode}
-              disabled={activating}
-              style={{ width: 280 }}
-            >
-              {activating ? "Generating…" : "Generate activation code"}
+          <h3 style={{ marginTop: 0 }}>Sign in a TV</h3>
+          <p style={{ margin: "0 0 10px", color: "#475569", fontSize: 14 }}>
+            Open the {SITE.name} app on your TV and choose <b>Sign in</b>. Enter
+            the 6-character code it shows:
+          </p>
+          <form
+            onSubmit={linkTv}
+            style={{ display: "flex", gap: 8, flexWrap: "wrap" }}
+          >
+            <label htmlFor="tv-code" className="sr-only">
+              Code shown on your TV
+            </label>
+            <input
+              id="tv-code"
+              value={tvCode}
+              onChange={(e) =>
+                setTvCode(e.target.value.toUpperCase().slice(0, 7))
+              }
+              placeholder="ABC123"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={7}
+              style={{
+                width: 170,
+                height: 40,
+                padding: "0 12px",
+                border: "1px solid #cbd5e1",
+                borderRadius: 10,
+                fontSize: 20,
+                fontWeight: 800,
+                letterSpacing: "0.2em",
+                textTransform: "uppercase",
+              }}
+              aria-describedby={linkMsg ? "tv-code-msg" : undefined}
+            />
+            <button className="btn primary" type="submit" disabled={linking}>
+              {linking ? "Signing in…" : "Sign in TV"}
             </button>
-          )}
+          </form>
+          {linkMsg ? (
+            <p
+              id="tv-code-msg"
+              role={linkMsg.tone === "err" ? "alert" : "status"}
+              style={{
+                margin: "8px 0 0",
+                fontSize: 14,
+                color: linkMsg.tone === "err" ? "#b91c1c" : "#15803d",
+              }}
+            >
+              {linkMsg.text}
+            </p>
+          ) : null}
         </div>
       </div>
 
       {/* Devices list */}
       <div className="card" style={{ padding: 16, marginTop: 16 }}>
-        <h3 style={{ marginTop: 0 }}>Linked devices</h3>
+        <h3 style={{ marginTop: 0 }}>Your TVs</h3>
+        {err ? (
+          <p role="alert" style={{ color: "#b91c1c", margin: "0 0 8px" }}>
+            {err}
+          </p>
+        ) : null}
         {loading ? (
           <div>Loading…</div>
         ) : devices.length === 0 ? (
-          <div className="vd-muted">No devices yet.</div>
+          <div className="vd-muted">No TVs signed in yet.</div>
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table className="table" style={{ width: "100%" }}>
               <thead>
                 <tr>
-                  <th>Device</th>
-                  <th>Platform</th>
-                  <th>Linked</th>
+                  <th>TV</th>
+                  <th>Type</th>
+                  <th>Signed in</th>
                   <th>Last seen</th>
                   <th style={{ width: 80 }} />
                 </tr>
@@ -355,10 +340,10 @@ export default function MobileTVApps() {
                 {devices.map((d) => (
                   <tr key={d.id}>
                     <td>{d.name || "TV"}</td>
-                    <td>{d.platform || "—"}</td>
+                    <td>{d.type_label || "TV"}</td>
                     <td>
-                      {d.created_at
-                        ? new Date(d.created_at).toLocaleString()
+                      {d.linked_at
+                        ? new Date(d.linked_at).toLocaleDateString()
                         : "—"}
                     </td>
                     <td>

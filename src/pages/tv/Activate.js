@@ -1,203 +1,148 @@
-// src/pages/tv/Activate.jsx
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+// src/pages/tv/Activate.js
+// #/activate — sign in a TV. The TV app shows a 6-character code (and a QR
+// code that opens this page with ?code=…). The viewer signs in here, enters
+// the code, and the TV is signed in within seconds.
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import api from "../../api";
+import AuthShell from "../../components/auth/AuthShell";
+import { SITE } from "../../config/site";
 
 const CODE_LEN = 6;
+const clean = (v) =>
+  String(v || "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, CODE_LEN);
 
-const CSS = `
-:root { --h:56px; --r:14px; }
-.wrap { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
-.h1 { font-size: 28px; font-weight: 800; letter-spacing: -.01em; margin: 0 0 6px; }
-.muted { color:#64748b; font-size:14px; }
-.card { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:18px; }
-
-.code-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 14px 0 12px; }
-.code {
-  height: var(--h); border-radius: var(--r); border: 1px solid #e2e8f0;
-  text-align: center; font-size: 28px; font-weight: 800; text-transform: uppercase;
-  outline: none; background:#f8fafc; transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+function signedIn() {
+  try {
+    return !!(localStorage.getItem("token") || sessionStorage.getItem("token"));
+  } catch {
+    return false;
+  }
 }
-.code:focus { border-color:#93c5fd; background:#fff; box-shadow:0 0 0 3px rgba(147,197,253,.45); }
 
-.btn { height:44px; border-radius:12px; padding:0 16px; font-weight:800; border:1px solid transparent; cursor:pointer; }
-.btn.primary { background:#2563eb; color:#fff; }
-.btn.primary:hover { background:#1e40af; }
-.btn.ghost { background:#fff; border-color:#e2e8f0; color:#0f172a; }
-.btn.danger { background:#ef4444; color:#fff; }
-
-.row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
-.top { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
-.pill { background:#2563eb; color:#fff; border-radius:999px; padding:6px 12px; font-weight:700; text-decoration:none; }
-
-.success {
-  display:flex; gap:12px; align-items:flex-start; padding:12px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; color:#064e3b; font-weight:700;
-}
-.err { padding:10px; background:#fef2f2; color:#7f1d1d; border:1px solid #fecaca; border-radius:10px; font-weight:700; margin-bottom:10px; }
-`;
-
-export default function TvActivate() {
-  const [vals, setVals] = useState(Array(CODE_LEN).fill(""));
+export default function Activate() {
+  const location = useLocation();
+  const fromLink = useMemo(
+    () => clean(new URLSearchParams(location.search).get("code")),
+    [location.search],
+  );
+  const [code, setCode] = useState(fromLink);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [linked, setLinked] = useState(null); // {device}
+  const [done, setDone] = useState(null); // { name }
+  const isIn = signedIn();
 
-  const refs = useRef(
-    Array.from({ length: CODE_LEN }, () => React.createRef()),
-  );
-
-  // focus first box on mount
-  useEffect(() => {
-    refs.current[0]?.current?.focus();
-  }, []);
-
-  const code = useMemo(() => vals.join("").toUpperCase(), [vals]);
-  const full = code.length === CODE_LEN && !code.includes("");
-
-  function setBox(i, v) {
-    const up = v.replace(/[^a-z0-9]/gi, "").toUpperCase();
-    if (!up) return;
-    setVals((prev) => {
-      const next = prev.slice();
-      // allow pasting multiple chars into a single box
-      if (up.length > 1) {
-        for (let k = 0; k < up.length && i + k < CODE_LEN; k++)
-          next[i + k] = up[k];
-        // move focus
-        const to = Math.min(CODE_LEN - 1, i + up.length);
-        setTimeout(() => refs.current[to]?.current?.focus(), 0);
-        return next;
-      }
-      next[i] = up;
-      // move to next
-      if (i < CODE_LEN - 1)
-        setTimeout(() => refs.current[i + 1]?.current?.focus(), 0);
-      return next;
-    });
-  }
-
-  function onKey(i, e) {
-    if (e.key === "Backspace") {
-      if (vals[i]) {
-        setVals((prev) => {
-          const next = prev.slice();
-          next[i] = "";
-          return next;
-        });
-      } else if (i > 0) {
-        refs.current[i - 1]?.current?.focus();
-        setVals((prev) => {
-          const next = prev.slice();
-          next[i - 1] = "";
-          return next;
-        });
-      }
-    }
-    if (e.key === "ArrowLeft" && i > 0) refs.current[i - 1]?.current?.focus();
-    if (e.key === "ArrowRight" && i < CODE_LEN - 1)
-      refs.current[i + 1]?.current?.focus();
-  }
+  useEffect(() => setCode(fromLink), [fromLink]);
 
   async function submit(e) {
-    e?.preventDefault();
-    if (!full || busy) return;
-    setBusy(true);
+    e.preventDefault();
     setErr("");
+    const c = clean(code);
+    if (c.length !== CODE_LEN) {
+      setErr(`Enter the ${CODE_LEN}-character code shown on your TV.`);
+      return;
+    }
+    setBusy(true);
     try {
-      const { data } = await api.post("/devices/activation/complete", {
-        code,
-        device_type: "tv",
-        device_name: "Browser TV Mock",
-      });
-      setLinked(data?.device || { name: "TV App" });
+      const { data } = await api.post("/devices/activate", { user_code: c });
+      setDone({ name: data?.device?.name || "Your TV" });
     } catch (e2) {
-      setErr(
-        e2?.response?.data?.message || "Invalid or expired code. Try again.",
-      );
-      setLinked(null);
+      if (e2?.response?.status === 401)
+        setErr("Your sign-in has expired. Please sign in again.");
+      else
+        setErr(
+          e2?.response?.data?.message ||
+            "That code didn't work. Please try again.",
+        );
     } finally {
       setBusy(false);
     }
   }
 
-  function clearAll() {
-    setVals(Array(CODE_LEN).fill(""));
-    setErr("");
-    setLinked(null);
-    setTimeout(() => refs.current[0]?.current?.focus(), 0);
-  }
+  const next = `/activate${code ? `?code=${clean(code)}` : ""}`;
 
   return (
-    <div className="wrap">
-      <style>{CSS}</style>
-
-      <div className="top">
-        <div>
-          <h1 className="h1">Activate on TV</h1>
-          <div className="muted">
-            Enter the 6-character code you got on your account.
-          </div>
-        </div>
-        <Link className="pill" to="/account/apps">
-          Mobile & TV Apps
+    <AuthShell
+      headline={`Watch ${SITE.name} on your TV`}
+      points={[
+        "Open the app on your TV and choose Sign in",
+        "Enter the code your TV shows",
+        "Your TV signs in by itself",
+      ]}
+      title={done ? "Your TV is signed in" : "Sign in a TV"}
+      subtitle={
+        done
+          ? ""
+          : isIn
+            ? `Enter the ${CODE_LEN}-character code shown on your TV.`
+            : "First, sign in to your account."
+      }
+      footer={
+        <Link to="/account/apps" className="as-link">
+          Manage your TVs
         </Link>
-      </div>
-
-      <div className="card">
-        {err ? <div className="err">{err}</div> : null}
-
-        {linked ? (
-          <>
-            <div className="success" role="status">
-              ✅ Device linked: {linked.name || "TV"} (id #{linked.id})
+      }
+    >
+      {done ? (
+        <>
+          <div className="as-success" role="status">
+            {done.name} will be signed in within a few seconds. You can close
+            this page.
+          </div>
+          <Link to="/" className="as-btn" style={{ textAlign: "center" }}>
+            Back to {SITE.name}
+          </Link>
+        </>
+      ) : !isIn ? (
+        <Link
+          to={`/login?next=${encodeURIComponent(next)}`}
+          className="as-btn"
+          style={{ textAlign: "center" }}
+        >
+          Sign in to continue
+        </Link>
+      ) : (
+        <form className="as-form" onSubmit={submit} noValidate>
+          {err ? (
+            <div className="as-alert" role="alert">
+              {err}
             </div>
-            <div style={{ marginTop: 12 }} className="row">
-              <Link className="btn ghost" to="/account/apps">
-                View my devices
-              </Link>
-              <button className="btn danger" onClick={clearAll}>
-                Link another
-              </button>
-            </div>
-          </>
-        ) : (
-          <form onSubmit={submit}>
-            <div className="code-grid" aria-label="Activation code input">
-              {Array.from({ length: CODE_LEN }).map((_, i) => (
-                <input
-                  key={i}
-                  ref={refs.current[i]}
-                  className="code"
-                  inputMode="latin"
-                  autoComplete="one-time-code"
-                  maxLength={CODE_LEN} // enables multi-char paste
-                  value={vals[i]}
-                  onChange={(e) => setBox(i, e.target.value)}
-                  onKeyDown={(e) => onKey(i, e)}
-                />
-              ))}
-            </div>
-
-            <div className="row">
-              <button
-                className="btn primary"
-                disabled={!full || busy}
-                onClick={submit}
-              >
-                {busy ? "Linking…" : "Link device"}
-              </button>
-              <button type="button" className="btn ghost" onClick={clearAll}>
-                Clear
-              </button>
-            </div>
-          </form>
-        )}
-
-        <div className="muted" style={{ marginTop: 12 }}>
-          Tip: you can paste the whole code into any box — it’ll auto-fill the
-          rest.
-        </div>
-      </div>
-    </div>
+          ) : null}
+          <label className="as-label" htmlFor="tv-code">
+            Code on your TV
+          </label>
+          <input
+            id="tv-code"
+            className="as-input"
+            value={code}
+            onChange={(e) => setCode(clean(e.target.value))}
+            placeholder="ABC123"
+            autoComplete="one-time-code"
+            autoCapitalize="characters"
+            spellCheck={false}
+            inputMode="text"
+            maxLength={CODE_LEN + 1}
+            autoFocus={!fromLink}
+            style={{
+              fontSize: 28,
+              fontWeight: 800,
+              letterSpacing: "0.35em",
+              textAlign: "center",
+              textTransform: "uppercase",
+            }}
+          />
+          <button
+            className="as-btn"
+            disabled={busy}
+            aria-busy={busy ? "true" : "false"}
+          >
+            {busy ? "Signing in your TV…" : "Sign in TV"}
+          </button>
+        </form>
+      )}
+    </AuthShell>
   );
 }

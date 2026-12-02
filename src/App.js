@@ -43,6 +43,7 @@ const VideoView = lazy(() => import("./pages/site/VideoView"));
 const Signup = lazy(() => import("./pages/public/Signup"));
 const AllVideos = lazy(() => import("./pages/public/AllVideos"));
 const TvActivate = lazy(() => import("./pages/tv/Activate"));
+const TvApp = lazy(() => import("./tv/TvApp"));
 const FreeAccountForm = lazy(() => import("./pages/public/FreeAccountForm"));
 const ForgotPassword = lazy(() => import("./pages/public/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/public/ResetPassword"));
@@ -276,6 +277,9 @@ export default function App() {
 
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Route>
+
+          {/* ---------- TV APP (remote control; no site header) ---------- */}
+          <Route path="/tv/*" element={<TvApp />} />
 
           {/* ---------- PUBLIC ---------- */}
           <Route element={<PublicLayout />}>
