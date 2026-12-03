@@ -123,7 +123,10 @@ export default function TvPlayer() {
         setTime(t);
       } else if (d.event === "play") setPaused(false);
       else if (d.event === "pause") setPaused(true);
-      else if (d.event === "ended") save(true);
+      else if (d.event === "ended") {
+        setPaused(true);
+        save(true);
+      }
     };
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
@@ -153,6 +156,21 @@ export default function TvPlayer() {
       save(false);
     };
   }, [src, save]);
+
+  // In the installable TV app (Fire TV / Android TV): keep the screen awake
+  // while a video plays, let the screensaver back once it pauses or ends.
+  useEffect(() => {
+    const app = window.MinistryTVApp;
+    if (!app || typeof app.keepAwake !== "function") return undefined;
+    try {
+      app.keepAwake(!!src && !paused);
+    } catch (_) {}
+    return () => {
+      try {
+        app.keepAwake(false);
+      } catch (_) {}
+    };
+  }, [src, paused]);
 
   const showBar = useCallback(() => {
     setBar(true);

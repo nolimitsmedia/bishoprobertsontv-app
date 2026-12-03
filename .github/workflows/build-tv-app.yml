@@ -1,0 +1,75 @@
+# Builds the Fire TV / Android TV app in tv-android/.
+#
+# Runs when anything in tv-android/ changes, or by hand:
+#   GitHub → Actions → "Build TV app" → Run workflow
+#
+# Always produces a test APK (install it on a Fire TV to try the app).
+# If the four TV_KEYSTORE secrets exist it also produces the signed files
+# for the stores: an APK for Amazon Appstore and an .aab for Google Play.
+# Download them from the run's page, under "Artifacts".
+name: Build TV app
+
+on:
+  push:
+    branches: [master, main]
+    paths: ["tv-android/**", ".github/workflows/build-tv-app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HAS_KEYSTORE: ${{ secrets.TV_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Show which ministry this build is for
+        run: cat tv-android/ministry.properties
+
+      - name: Build test APK
+        run: gradle -p tv-android assembleDebug --no-daemon
+
+      - name: Unpack signing key
+        if: env.HAS_KEYSTORE == 'true'
+        run: echo "${{ secrets.TV_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/tv-release.jks"
+
+      - name: Build signed store files
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          TV_KEYSTORE_FILE: ${{ runner.temp }}/tv-release.jks
+          TV_KEYSTORE_PASSWORD: ${{ secrets.TV_KEYSTORE_PASSWORD }}
+          TV_KEY_ALIAS: ${{ secrets.TV_KEY_ALIAS }}
+          TV_KEY_PASSWORD: ${{ secrets.TV_KEY_PASSWORD }}
+        run: gradle -p tv-android assembleRelease bundleRelease --no-daemon
+
+      - name: Remove signing key
+        if: always() && env.HAS_KEYSTORE == 'true'
+        run: rm -f "$RUNNER_TEMP/tv-release.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tv-app-test-apk
+          path: tv-android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_KEYSTORE == 'true'
+        with:
+          name: tv-app-store-files
+          path: |
+            tv-android/app/build/outputs/apk/release/*.apk
+            tv-android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error

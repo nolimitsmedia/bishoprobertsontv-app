@@ -1,0 +1,65 @@
+plugins {
+    id "com.android.application"
+}
+
+// Per-ministry settings (../ministry.properties)
+def ministry = new Properties()
+file("../ministry.properties").withInputStream { ministry.load(it) }
+def need = { String k ->
+    def v = ministry.getProperty(k)?.trim()
+    if (!v) throw new GradleException("ministry.properties: '${k}' is missing")
+    return v
+}
+def startUrl = need("startUrl")
+if (!startUrl.startsWith("https://")) throw new GradleException("ministry.properties: startUrl must start with https://")
+
+// Release signing comes from GitHub secrets (or your own environment); without
+// them only the debug build (for testing on your own TV) is produced.
+def ksFile = System.getenv("TV_KEYSTORE_FILE")
+
+android {
+    namespace "tv.ministry.app"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId need("applicationId")
+        minSdk 22
+        targetSdk 35
+        versionCode need("versionCode").toInteger()
+        versionName need("versionName")
+        resValue "string", "app_name", need("appName")
+        buildConfigField "String", "START_URL", "\"${startUrl}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        release {
+            if (ksFile) {
+                storeFile file(ksFile)
+                storePassword System.getenv("TV_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("TV_KEY_ALIAS")
+                keyPassword System.getenv("TV_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        // The test build installs next to the store version, labelled "(test)".
+        debug {
+            applicationIdSuffix ".test"
+            resValue "string", "app_name", need("appName") + " (test)"
+        }
+        release {
+            minifyEnabled false
+            if (ksFile) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
