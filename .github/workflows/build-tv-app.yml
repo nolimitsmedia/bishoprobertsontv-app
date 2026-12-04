@@ -34,7 +34,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
         with:
-          gradle-version: "8.9"
+          gradle-version: "8.11.1"
 
       - name: Show which ministry this build is for
         run: cat tv-android/ministry.properties

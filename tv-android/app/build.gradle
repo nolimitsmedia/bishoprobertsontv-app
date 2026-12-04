@@ -19,12 +19,12 @@ def ksFile = System.getenv("TV_KEYSTORE_FILE")
 
 android {
     namespace "tv.ministry.app"
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId need("applicationId")
         minSdk 22
-        targetSdk 35
+        targetSdk 36
         versionCode need("versionCode").toInteger()
         versionName need("versionName")
         resValue "string", "app_name", need("appName")

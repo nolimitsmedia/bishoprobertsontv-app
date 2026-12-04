@@ -20,6 +20,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 /**
  * Ministry TV app for Fire TV / Android TV.
@@ -41,6 +43,7 @@ public class MainActivity extends Activity {
     private WebChromeClient.CustomViewCallback fullscreenCallback;
     private boolean showingOffline = false;
     private String allowedHost;
+    private OnBackInvokedCallback backCallback;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -76,6 +79,14 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "MinistryTVApp");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
+
+        // Back on Android 13+ (and always on Android 16) arrives through this
+        // callback instead of onBackPressed().
+        if (Build.VERSION.SDK_INT >= 33) {
+            backCallback = this::handleBack;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+        }
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(BuildConfig.START_URL);
@@ -200,9 +211,18 @@ public class MainActivity extends Activity {
         return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
+    /** Back on Android 12 and older (Fire TV today). */
     @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
+        handleBack();
+    }
+
+    private void handleBack() {
+        if (web == null) {
+            finish();
+            return;
+        }
         if (fullscreenView != null) {
             new Chrome().onHideCustomView();
             return;
@@ -245,6 +265,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (backCallback != null && Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
+            backCallback = null;
+        }
         if (web != null) {
             root.removeView(web);
             web.destroy();
