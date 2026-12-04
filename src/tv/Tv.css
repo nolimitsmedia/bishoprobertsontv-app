@@ -80,7 +80,15 @@ html.tv-mode body {
 /* Featured */
 .tv-hero {
   position: relative;
-  height: 52vh;
+  /* TVs are 16:9. The text sits at the bottom; the top padding keeps it
+     clear of the logo bar, and the hero grows taller instead of sliding
+     the text under the logo on short windows (laptops). */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  min-height: max(52vh, 31vw);
+  padding: 8vw var(--tv-pad) 3vw;
   margin-top: -6.6vw;
   overflow: hidden;
 }
@@ -98,9 +106,8 @@ html.tv-mode body {
     linear-gradient(0deg, #07060b 0%, #07060b00 45%);
 }
 .tv-hero-text {
-  position: absolute;
-  left: var(--tv-pad);
-  bottom: 3vw;
+  position: relative;
+  z-index: 1;
   width: 46vw;
 }
 .tv-kicker {
@@ -247,8 +254,11 @@ html.tv-mode body {
   color: #dcd6e8;
 }
 .tv-url {
+  display: block;
   color: #fff;
-  word-break: break-all;
+  /* breaks only after a "/" (see TvSignIn), never inside a word */
+  overflow-wrap: normal;
+  word-break: normal;
 }
 .tv-code {
   font: 800 6vw/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

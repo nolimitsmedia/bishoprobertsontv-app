@@ -1,6 +1,6 @@
 // src/pages/public/channel/AllVideos.js
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import api from "../../api";
 
 /* ---------- utils ---------- */
@@ -40,8 +40,6 @@ function thumbFallbackSVG(title = "Video") {
 
 /* ---------- page ---------- */
 export default function AllVideos() {
-  const nav = useNavigate();
-
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");

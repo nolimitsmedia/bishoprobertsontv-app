@@ -107,7 +107,18 @@ export default function TvSignIn() {
         <h1 className="tv-signin-title">Sign in on your phone</h1>
         <ol className="tv-steps">
           <li>
-            Scan the QR code, or go to <b className="tv-url">{shortLink}</b>
+            Scan the QR code, or go to <b className="tv-url">
+              {shortLink.split("/").map((part, i, all) => (
+                <React.Fragment key={i}>
+                  {part}
+                  {i < all.length - 1 && (
+                    <>
+                      /<wbr />
+                    </>
+                  )}
+                </React.Fragment>
+              ))}
+            </b>
           </li>
           <li>Sign in to your account</li>
           <li>Enter this code:</li>
