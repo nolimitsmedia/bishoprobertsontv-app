@@ -4,5 +4,7 @@ app/build/
 local.properties
 *.jks
 *.keystore
+# the shared test key is meant to be committed (see app/build.gradle)
+!app/debug.keystore
 .idea/
 *.iml

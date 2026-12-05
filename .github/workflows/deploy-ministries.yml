@@ -8,8 +8,11 @@
 # Variable (optional): FTP_ROOT — folder of tv.nolimitsmedia.com as that account
 #   sees it; "/" when the account starts in public_html (the default).
 #
-# Bishop Robertson's own GitHub Pages site (client-profile/) is not touched by
-# this workflow; it still deploys with npm run deploy.
+# Variable (optional): PAYPAL_CLIENT_ID — same as REACT_APP_PAYPAL_CLIENT_ID
+#   in your local .env.
+#
+# Bishop Robertson's own GitHub Pages site (client-profile/) is published by
+# publish-github-pages.yml.
 name: Deploy ministries to tv.nolimitsmedia.com
 
 on:
@@ -90,6 +93,7 @@ jobs:
         env:
           PROFILE_DIR: ministries/${{ matrix.ministry }}
           CI: "false" # existing lint warnings must not stop the build
+          REACT_APP_PAYPAL_CLIENT_ID: ${{ vars.PAYPAL_CLIENT_ID }}
         run: npm run build
       - name: Upload to tv.nolimitsmedia.com/${{ matrix.ministry }}/
         env:

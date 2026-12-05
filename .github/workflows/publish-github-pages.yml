@@ -1,0 +1,57 @@
+# Publishes Bishop Robertson's own site (client-profile/) to GitHub Pages:
+#   https://nolimitsmedia.github.io/bishoprobertsontv-app
+#
+# Runs on every push to master that changes the website, so `npm run deploy`
+# on your computer is no longer needed (it still works as a backup).
+#
+# Optional repository variable (Settings › Secrets and variables › Actions ›
+# Variables): PAYPAL_CLIENT_ID — the same PayPal Client ID as
+# REACT_APP_PAYPAL_CLIENT_ID in your local .env (it is public; it ends up in
+# the website's code anyway).
+name: Publish GitHub Pages site
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "client-profile/**"
+      - "src/**"
+      - "public/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/publish-github-pages.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: publish-github-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: write # to update the gh-pages branch
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Build (client-profile)
+        env:
+          CI: "false" # existing lint warnings must not stop the build
+          REACT_APP_PAYPAL_CLIENT_ID: ${{ vars.PAYPAL_CLIENT_ID }}
+        run: npm run build
+      - name: Publish to the gh-pages branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          npx gh-pages -d build \
+            -u "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>" \
+            -m "Publish ${GITHUB_SHA::7}" \
+            -r "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"

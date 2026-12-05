@@ -36,6 +36,15 @@ android {
     }
 
     signingConfigs {
+        // Test builds: one fixed, public test key (password "android", like
+        // Android Studio's own) so each new test build installs over the last.
+        // Store builds never use it; they use the ministry's private key below.
+        debug {
+            storeFile file("debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
         release {
             if (ksFile) {
                 storeFile file(ksFile)
