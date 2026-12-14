@@ -8,6 +8,8 @@ import { renewSignIn } from "./tvAuth";
 import TvHome from "./TvHome";
 import TvSignIn from "./TvSignIn";
 import TvPlayer from "./TvPlayer";
+import TvLive from "./TvLive";
+import TvSearch from "./TvSearch";
 import "./Tv.css";
 
 export default function TvApp() {
@@ -28,6 +30,8 @@ export default function TvApp() {
         <Route index element={<TvHome />} />
         <Route path="signin" element={<TvSignIn />} />
         <Route path="watch/:id" element={<TvPlayer />} />
+        <Route path="live" element={<TvLive />} />
+        <Route path="search" element={<TvSearch />} />
         <Route path="*" element={<Navigate to="/tv" replace />} />
       </Routes>
     </div>

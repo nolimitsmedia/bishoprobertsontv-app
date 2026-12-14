@@ -7,6 +7,7 @@ import { BrandLogo, DEFAULT_THUMB } from "../lib/brand";
 import { SITE } from "../config/site";
 import { focusFirst, useSpatialNav } from "./spatialNav";
 import { isSignedIn, signOut } from "./tvAuth";
+import { useLiveStatus, whenLabel } from "./liveStatus";
 
 const thumb = (v) => (v?.thumbnail ? mediaSrc(v.thumbnail) : DEFAULT_THUMB);
 function duration(sec) {
@@ -24,6 +25,8 @@ export default function TvHome() {
   const [signed, setSigned] = useState(isSignedIn());
   const [hero, setHero] = useState(null);
   const pageRef = useRef(null);
+  const liveBtn = useRef(null);
+  const live = useLiveStatus(60000);
 
   const load = useCallback(() => {
     setErr("");
@@ -39,6 +42,14 @@ export default function TvHome() {
     if (data || err) window.setTimeout(() => focusFirst(pageRef.current || document), 0);
   }, [data, err]);
 
+  // When the service starts while someone is on the home screen, offer it
+  // first (unless they are already browsing the rows).
+  useEffect(() => {
+    if (!live.live || !liveBtn.current) return;
+    const cur = document.activeElement;
+    if (!cur || cur === document.body || cur.hasAttribute("data-tv-hero-play")) liveBtn.current.focus();
+  }, [live.live, data]);
+
   useSpatialNav({ onBack: () => false }); // Back on Home: leave the app as usual
 
   const play = (v) => navigate(`/tv/watch/${v.id}`);
@@ -49,6 +60,12 @@ export default function TvHome() {
       <header className="tv-top" data-tv-top>
         <BrandLogo name={SITE.name} className="tv-logo" />
         <div className="tv-top-actions">
+          {!live.live && live.next ? (
+            <span className="tv-next-live">Next live: {whenLabel(live.next.start)}</span>
+          ) : null}
+          <button data-tv className="tv-btn tv-btn--ghost tv-search-btn" onClick={() => navigate("/tv/search")}>
+            ⌕&nbsp; Search
+          </button>
           {signed ? (
             <button
               data-tv
@@ -81,17 +98,41 @@ export default function TvHome() {
         </div>
       ) : (
         <>
-          {hero ? (
+          {hero || live.live ? (
             <section className="tv-hero" aria-label="Featured" data-tv-top>
-              <img className="tv-hero-bg" src={thumb(hero)} alt="" />
+              {hero ? <img className="tv-hero-bg" src={thumb(hero)} alt="" /> : null}
               <div className="tv-hero-shade" />
               <div className="tv-hero-text">
-                <p className="tv-kicker">{hero.category_name || "Featured"}</p>
-                <h1 className="tv-hero-title">{hero.title}</h1>
-                <p className="tv-meta">{duration(hero.duration_seconds)}</p>
-                <button data-tv data-tv-autofocus className="tv-btn" onClick={() => play(hero)}>
-                  ▶&nbsp; Play
-                </button>
+                {live.live ? (
+                  <div className="tv-live-cta">
+                    <span className="tv-live-badge">● LIVE NOW</span>
+                    <button
+                      ref={liveBtn}
+                      data-tv
+                      data-tv-autofocus
+                      className="tv-btn tv-btn--live"
+                      onClick={() => navigate("/tv/live")}
+                    >
+                      Watch live{live.title ? `: ${live.title}` : ""}
+                    </button>
+                  </div>
+                ) : null}
+                {hero ? (
+                  <>
+                    <p className="tv-kicker">{hero.category_name || "Featured"}</p>
+                    <h1 className="tv-hero-title">{hero.title}</h1>
+                    <p className="tv-meta">{duration(hero.duration_seconds)}</p>
+                    <button
+                      data-tv
+                      data-tv-hero-play
+                      data-tv-autofocus={live.live ? undefined : ""}
+                      className="tv-btn"
+                      onClick={() => play(hero)}
+                    >
+                      ▶&nbsp; Play
+                    </button>
+                  </>
+                ) : null}
               </div>
             </section>
           ) : null}

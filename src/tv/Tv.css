@@ -344,3 +344,145 @@ html.tv-mode body {
   font-size: 0.95vw;
   color: #c9c3d6;
 }
+
+/* Live */
+.tv-live-cta {
+  display: flex;
+  align-items: center;
+  gap: 1.2vw;
+  margin-bottom: 1.6vw;
+}
+.tv-live-badge {
+  display: inline-block;
+  padding: 0.35vw 0.8vw;
+  border-radius: 0.4vw;
+  background: #dc2626;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.95vw;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.tv-btn--live {
+  background: #dc2626;
+  color: #fff;
+  max-width: 34vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv-btn--live:focus {
+  background: #fff;
+  color: #b91c1c;
+}
+.tv-next-live {
+  margin-right: 1.4vw;
+  font-size: 1.05vw;
+  color: #c9c3d6;
+  white-space: nowrap;
+}
+.tv-top-actions {
+  display: flex;
+  align-items: center;
+}
+.tv-live-row {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+}
+.tv-live-row .tv-player-title {
+  margin-bottom: 0;
+}
+.tv-live-ended .tv-empty {
+  text-align: center;
+}
+
+/* Search */
+.tv-search-btn {
+  margin-right: 1vw;
+}
+.tv-search-body {
+  display: grid;
+  grid-template-columns: 31vw 1fr;
+  gap: 3vw;
+  padding: 1vw var(--tv-pad) 0;
+}
+.tv-search-box {
+  display: flex;
+  align-items: center;
+  gap: 0.8vw;
+  min-height: 4.2vw;
+  padding: 0 1.2vw;
+  margin-bottom: 1.4vw;
+  border-radius: 0.6vw;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 1.7vw;
+  font-weight: 700;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.tv-search-icon {
+  font-size: 2vw;
+  color: #c9c3d6;
+}
+.tv-search-placeholder {
+  color: #8f88a3;
+  font-weight: 500;
+}
+.tv-search-caret {
+  width: 0.15vw;
+  height: 2vw;
+  background: var(--tv-accent);
+  animation: tv-caret 1s steps(1) infinite;
+}
+@keyframes tv-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.tv-keys {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.6vw;
+}
+.tv-key {
+  height: 4vw;
+  border: 0;
+  border-radius: 0.5vw;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font: 700 1.4vw/1 Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.tv-key:focus {
+  background: #fff;
+  color: #0b0a10;
+}
+.tv-key--wide {
+  grid-column: span 2;
+  font-size: 1.1vw;
+}
+.tv-search-msg {
+  margin: 1vw 0 0;
+  font-size: 1.4vw;
+  color: #c9c3d6;
+}
+.tv-results {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.4vw;
+  padding: 0.8vw 0.6vw 3vw 0;
+}
+.tv-results .tv-tile {
+  width: auto;
+}
+.tv-results .tv-tile-progress {
+  display: none;
+}
+.tv-search-right .tv-spinner {
+  margin-top: 2vw;
+}
+.tv-search-right .tv-row-title {
+  padding: 0;
+  margin: 0 0 0.6vw;
+}
