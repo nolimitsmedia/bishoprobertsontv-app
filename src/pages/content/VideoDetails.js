@@ -381,7 +381,7 @@ export default function VideoDetails() {
       const failed =
         isStream &&
         /^(error|failed)$/i.test(String(vd.processing_status || ""));
-      let url = String(vd.embed_url || "").trim();
+      let url = String(vd.signed_embed_url || vd.embed_url || "").trim(); // signed when Bunny embed protection is on
       if (!url && vd.bunny_library_id && vd.bunny_video_id)
         url = `https://iframe.mediadelivery.net/embed/${vd.bunny_library_id}/${vd.bunny_video_id}`;
       if (isStream && url) {

@@ -146,6 +146,46 @@ const VIDEO_ORDERS = {
   az: { label: "Title A–Z", sort: "title", dir: "asc" },
   za: { label: "Title Z–A", sort: "title", dir: "desc" },
 };
+// A Bunny Stream video on a page: asks the server for the signed player link
+// (needed once Bunny's embed protection is on; the plain link otherwise).
+// Members-only videos ask visitors to sign in instead.
+function BunnyBlockFrame({ src, title }) {
+  const [state, setState] = useState({ url: "", locked: false });
+  useEffect(() => {
+    let alive = true;
+    api
+      .get("/videos/public/embed-link", { params: { u: src } })
+      .then((r) => alive && setState({ url: r.data?.url || src, locked: false }))
+      .catch((e) => {
+        if (!alive) return;
+        if (e?.response?.status === 401) setState({ url: "", locked: true });
+        else setState({ url: src, locked: false }); // server unreachable: try the plain link
+      });
+    return () => {
+      alive = false;
+    };
+  }, [src]);
+  if (state.locked)
+    return (
+      <div className="bx-video-locked">
+        <p>This video is for members.</p>
+        <Link className="btn" to="/login">
+          Sign in to watch
+        </Link>
+      </div>
+    );
+  if (!state.url) return null;
+  return (
+    <iframe
+      src={state.url}
+      title={title}
+      loading="lazy"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+      referrerPolicy="strict-origin-when-cross-origin"
+    />
+  );
+}
+
 function sortVideos(list, order) {
   const o = VIDEO_ORDERS[order] || VIDEO_ORDERS.newest;
   const when = (v) => Date.parse(v?.published_at || v?.created_at || "") || 0;
@@ -448,6 +488,8 @@ export function ExtraBlockPublic({ block }) {
             playsInline
             title={title}
           />
+        ) : v.kind === "bunny" ? (
+          <BunnyBlockFrame src={v.src} title={title} />
         ) : (
           <iframe
             src={v.src}

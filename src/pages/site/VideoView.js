@@ -154,6 +154,7 @@ function getBunnyLibraryId(video) {
 
 function getBunnyEmbedUrlRaw(video) {
   return String(
+    video?.signed_embed_url || // staff watching: the signed copy of the link
     video?.embed_url ||
       video?.bunny_embed_url ||
       video?.metadata?.embed_url ||
