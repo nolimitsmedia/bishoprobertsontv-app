@@ -17,7 +17,9 @@ const injectedStyles = `
 }
 .select-caret:focus{ outline:none; box-shadow:0 0 0 3px rgba(59,130,246,.25); border-color:#93c5fd; }
 
-.cd-card { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:16px; }
+.us-shell .us-content:not(#_) .cd-card .btn.ghost, .us-shell .us-content:not(#_) .section .btn.ghost { color:#0b1220 !important; background:#fff; border:1px solid #cbd5e1; }
+.us-shell .us-content:not(#_) .cd-card .btn.ghost:disabled, .us-shell .us-content:not(#_) .section .btn.ghost:disabled { opacity:.55; }
+.cd-card { background:#fff; color:#0b1220; border:1px solid #e2e8f0; border-radius:16px; padding:16px; }
 .cd-grid { display:grid; gap:14px; grid-template-columns:240px 1fr; }
 .cd-thumb { width:100%; height:160px; border-radius:12px; border:1px solid #e2e8f0; overflow:hidden; display:grid; place-items:center; background:linear-gradient(140deg,#0b1320,#1b2436); color:#cbd5e1; }
 .cd-thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
@@ -142,9 +144,21 @@ export default function CollectionDetail() {
           : vids.data?.items || [];
         setAllVideos(vlist);
 
-        // Try fast path: public detail
+        // One request: the admin view of this collection with its videos
+        // (works for unpublished collections too). Then the public view, and
+        // only as a last resort the old one-request-per-video check.
         let memberSet = new Set();
+        let found = false;
         try {
+          const own = await api.get(`/playlists/${id}`);
+          if (Array.isArray(own.data?.videos)) {
+            memberSet = new Set(own.data.videos.map((x) => String(x.id)));
+            found = true;
+          }
+        } catch {
+          /* fall through */
+        }
+        if (!found) try {
           const det = await api.get(`/playlists/public/${id}`);
           const vs = Array.isArray(det.data?.videos) ? det.data.videos : [];
           memberSet = new Set(vs.map((x) => String(x.id)));

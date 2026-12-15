@@ -4,6 +4,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import api from "../../api";
 import { notify } from "../ui/Dialogs";
+import "../../pages/content/CollectionsModern.css"; // .sp-* styles for this panel
 
 export default function SeriesPanel({ collectionId, videos = [] }) {
   const [s, setS] = useState(null);
