@@ -51,7 +51,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          # gh-pages can't parse "github-actions[bot] <...>" in -u, so the
+          # commit author comes from git's own settings instead.
+          git config --global user.name "github-actions"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           npx gh-pages -d build \
-            -u "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>" \
             -m "Publish ${GITHUB_SHA::7}" \
             -r "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
