@@ -111,10 +111,27 @@ export default function CollectionDetail() {
       setLoading(true);
       setError("");
       try {
+        // The server returns at most 100 videos per request, so read every
+        // page; otherwise older videos are missing from both lists below.
+        const loadAllVideos = async () => {
+          const out = [];
+          for (let page = 1; page <= 100; page++) {
+            const r = await api.get("/videos", {
+              params: { limit: 100, page },
+            });
+            const rows = Array.isArray(r.data) ? r.data : r.data?.items || [];
+            out.push(...rows);
+            const more = Array.isArray(r.data)
+              ? rows.length === 100
+              : r.data?.has_more ?? rows.length === 100;
+            if (!more || !rows.length) break;
+          }
+          return { data: out };
+        };
         const [pls, cats, vids] = await Promise.all([
           api.get("/playlists", { params: { limit: 200 } }),
           api.get("/categories?mine=1"),
-          api.get("/videos", { params: { limit: 500 } }),
+          loadAllVideos(),
         ]);
 
         const items = Array.isArray(pls.data)
@@ -153,6 +170,11 @@ export default function CollectionDetail() {
           const own = await api.get(`/playlists/${id}`);
           if (Array.isArray(own.data?.videos)) {
             memberSet = new Set(own.data.videos.map((x) => String(x.id)));
+            // make sure the collection's own videos are in the list even if
+            // the video list left them out
+            const have = new Set(vlist.map((v) => String(v.id)));
+            const missing = own.data.videos.filter((x) => !have.has(String(x.id)));
+            if (missing.length) setAllVideos([...vlist, ...missing]);
             found = true;
           }
         } catch {
