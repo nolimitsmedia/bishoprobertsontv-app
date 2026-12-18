@@ -9,7 +9,7 @@ import { isSignedIn } from "./tvAuth";
 
 function embedUrl(v, start) {
   let url = String(
-    v?.embed_url || v?.bunny_embed_url || v?.metadata?.embed_url || v?.metadata?.bunny_embed_url || "",
+    v?.signed_embed_url || v?.embed_url || v?.bunny_embed_url || v?.metadata?.embed_url || v?.metadata?.bunny_embed_url || "",
   ).trim();
   const lib = v?.bunny_library_id || v?.library_id || v?.metadata?.bunny_library_id || v?.metadata?.library_id;
   const vid =
@@ -74,6 +74,10 @@ export default function TvPlayer() {
       if (!v) return setErr("This video isn't available.");
       const needsLogin = !signed && (v.requires_login || v.is_premium !== false);
       if (needsLogin) return navigate(`/tv/signin?next=/tv/watch/${id}`, { replace: true });
+      // Viewer group (e.g. Partners): signed in, but this video is for a group
+      // this viewer isn't in. The server sent only the public details.
+      if (signed && v.requires_group)
+        return setErr(`This video is for ${v.requires_group_label || "Partners"}.`);
       let start = 0;
       if (signed) {
         try {
