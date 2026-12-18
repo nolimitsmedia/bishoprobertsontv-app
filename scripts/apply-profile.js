@@ -312,6 +312,9 @@ const env = [
   `REACT_APP_SITE_DESCRIPTION=${str(P.description).replace(/\n/g, " ")}`,
   `REACT_APP_API_BASE_URL=${apiUrl}/api`,
   `REACT_APP_CALENDAR_TIMEZONE=${str(P.timezone)}`,
+  // "payments": false in profile.json = no plans or checkout on this site
+  // (free accounts only). Left out = payments on (the template default).
+  `REACT_APP_PAYMENTS=${P.payments === false ? "0" : "1"}`,
   // Several ministries on one address: keep each one's browser storage separate.
   `REACT_APP_SHARED_HOST=${sharedHost ? "1" : "0"}`,
   "",

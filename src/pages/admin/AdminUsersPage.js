@@ -478,6 +478,57 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [rows, setRows] = useState([]);
+
+  // Viewer groups (e.g. Partners): one tick-box column per group.
+  const [viewerGroups, setViewerGroups] = useState([]); // [{ key, label }]
+  const [groupMembers, setGroupMembers] = useState({}); // { key: Set(userId) }
+  const [groupBusy, setGroupBusy] = useState(""); // `${key}:${userId}` while saving
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const g = (await api.get("/access-groups")).data?.groups || [];
+        const members = {};
+        for (const x of g) {
+          try {
+            const r = await api.get(`/access-groups/${x.key}/members`);
+            members[x.key] = new Set((r.data?.ids || []).map(String));
+          } catch {
+            members[x.key] = null; // no permission to manage this group
+          }
+        }
+        if (!alive) return;
+        const usable = g.filter((x) => members[x.key]);
+        setViewerGroups(usable);
+        setGroupMembers(members);
+      } catch {
+        /* groups not available: no columns */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  async function toggleGroup(key, userId, on) {
+    const tag = `${key}:${userId}`;
+    setGroupBusy(tag);
+    try {
+      await api.put(`/access-groups/${key}/members/${userId}`, { member: on });
+      setGroupMembers((m) => {
+        const next = new Set(m[key] || []);
+        if (on) next.add(String(userId));
+        else next.delete(String(userId));
+        return { ...m, [key]: next };
+      });
+    } catch (e) {
+      window.alert(
+        e?.response?.data?.message || "Couldn't save. Please try again.",
+      );
+    } finally {
+      setGroupBusy("");
+    }
+  }
   const [total, setTotal] = useState(0);
 
   // Toasts
@@ -945,6 +996,15 @@ export default function AdminUsersPage() {
                   >
                     Role
                   </th>
+                  {viewerGroups.map((g) => (
+                    <th
+                      key={g.key}
+                      style={{ textAlign: "center", padding: "12px 12px" }}
+                      title={`People who can watch videos marked "${g.label} only"`}
+                    >
+                      {g.label}
+                    </th>
+                  ))}
                   <th style={{ textAlign: "left", padding: "12px 12px" }}>
                     Action
                   </th>
@@ -955,7 +1015,7 @@ export default function AdminUsersPage() {
                 {loading ? (
                   <tr>
                     <td
-                      colSpan={4}
+                      colSpan={4 + viewerGroups.length}
                       style={{ padding: 14 }}
                       className="dash-muted"
                     >
@@ -965,7 +1025,7 @@ export default function AdminUsersPage() {
                 ) : rows.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={4}
+                      colSpan={4 + viewerGroups.length}
                       style={{ padding: 14 }}
                       className="dash-muted"
                     >
@@ -994,6 +1054,27 @@ export default function AdminUsersPage() {
                           {(u.role || "user").toString()}
                         </span>
                       </td>
+
+                      {viewerGroups.map((g) => {
+                        const on = !!groupMembers[g.key]?.has(String(u.id));
+                        const busy = groupBusy === `${g.key}:${u.id}`;
+                        return (
+                          <td
+                            key={g.key}
+                            style={{ padding: "12px 12px", textAlign: "center" }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={on}
+                              disabled={busy}
+                              aria-label={`${g.label}: ${u.name || u.email || "member"}`}
+                              title={on ? `Remove from ${g.label}` : `Add to ${g.label}`}
+                              onChange={(e) => toggleGroup(g.key, u.id, e.target.checked)}
+                              style={{ width: 18, height: 18, cursor: "pointer" }}
+                            />
+                          </td>
+                        );
+                      })}
 
                       <td style={{ padding: "12px 12px" }}>
                         <div

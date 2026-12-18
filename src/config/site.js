@@ -24,6 +24,9 @@ export const SITE = {
     "Watch sermons, live services and teachings.",
   // Relative to the site address; used when a page has no sharing image.
   image: "/share-image.png",
+  // Per ministry (profile.json "payments"): false = free accounts only, no
+  // Subscribe / pricing / checkout pages.
+  payments: process.env.REACT_APP_PAYMENTS !== "0",
 };
 
 export function siteImageUrl() {

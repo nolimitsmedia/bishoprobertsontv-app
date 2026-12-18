@@ -9,5 +9,6 @@
   "background_color": "#030104",
   "timezone": "America/New_York",
   "lang": "en",
-  "community_channels": "bishoprobertsontv,techsupport"
+  "community_channels": "bishoprobertsontv,techsupport",
+  "payments": false
 }

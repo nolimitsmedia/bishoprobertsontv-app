@@ -303,6 +303,19 @@ export default function VideoDetails() {
     url: "",
     failed: false,
   });
+  // Viewer groups this ministry uses (e.g. Partners) for "Who can watch"
+  const [viewerGroups, setViewerGroups] = useState([]);
+  useEffect(() => {
+    let alive = true;
+    api
+      .get("/access-groups")
+      .then((r) => alive && setViewerGroups(Array.isArray(r.data?.groups) ? r.data.groups : []))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -411,6 +424,7 @@ export default function VideoDetails() {
         preview_duration_seconds: vd.preview_duration_seconds || 0,
         visibility: vd.visibility || "private",
         is_premium: vd.is_premium ?? true,
+        access_group: vd.access_group || "",
         created_at: vd.created_at || null,
         duration_seconds: vd.duration_seconds || null,
         free_preview_seconds:
@@ -500,6 +514,8 @@ export default function VideoDetails() {
       preview_duration_seconds: Number(form.preview_duration_seconds || 0),
       visibility: form.visibility,
       is_premium: !!form.is_premium,
+      // Who can watch: "" = everyone signed in; a group key = that group only
+      access_group: form.is_premium ? form.access_group || "" : "",
       free_preview_seconds: effectivePreview,
       preview_seconds: effectivePreview,
 
@@ -1189,6 +1205,37 @@ export default function VideoDetails() {
 
               {form.is_premium && (
                 <>
+                  {viewerGroups.length ? (
+                    <>
+                      <div className="vd-gap" />
+                      <label className="vd-label" htmlFor="vd-who">
+                        Who can watch
+                      </label>
+                      <select
+                        id="vd-who"
+                        className="search"
+                        value={form.access_group || ""}
+                        onChange={(e) =>
+                          setForm({ ...form, access_group: e.target.value })
+                        }
+                      >
+                        <option value="">Everyone signed in</option>
+                        {viewerGroups.map((g) => (
+                          <option key={g.key} value={g.key}>
+                            {g.label} only
+                          </option>
+                        ))}
+                      </select>
+                      {form.access_group ? (
+                        <div className="vd-muted">
+                          Others get the free preview, then "This video is for{" "}
+                          {viewerGroups.find((g) => g.key === form.access_group)
+                            ?.label || form.access_group}
+                          ". Add people in Users.
+                        </div>
+                      ) : null}
+                    </>
+                  ) : null}
                   <div className="vd-gap" />
                   <label className="vd-label">Free preview</label>
 

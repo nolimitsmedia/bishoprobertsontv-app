@@ -53,9 +53,11 @@ export default function PublicHeader() {
                 >
                   Sign Up
                 </button>
-                <Link to="/subscribe" className="signup-btn">
-                  Subscribe
-                </Link>
+                {SITE.payments ? (
+                  <Link to="/subscribe" className="signup-btn">
+                    Subscribe
+                  </Link>
+                ) : null}
               </>
             ) : (
               <>

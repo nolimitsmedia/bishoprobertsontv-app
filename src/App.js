@@ -15,6 +15,7 @@ import api from "./api";
 import BrandLoader from "./components/BrandLoader";
 import { CLEAN_URLS, basePath } from "./lib/appUrl";
 import { DialogHost } from "./components/ui/Dialogs";
+import { SITE } from "./config/site";
 
 const Layout = lazy(() => import("./layout/Layout"));
 const PublicLayout = lazy(() => import("./layout/PublicLayout"));
@@ -349,9 +350,14 @@ export default function App() {
             {/* Marketing pages */}
             {/* No Limits Media's platform pricing moved to tv.nolimitsmedia.com;
                 viewers upgrading go to this ministry's own plans. */}
+            {/* SITE.payments off (profile.json "payments": false): no plans or
+                checkout — pricing, subscribe and the PayPal sign-up page send
+                visitors to the free account form instead. */}
             <Route
               path="/pricing"
-              element={<Navigate to="/subscribe" replace />}
+              element={
+                <Navigate to={SITE.payments ? "/subscribe" : "/free-account"} replace />
+              }
             />
             {/* ✅ Partnership can be CMS-driven (fallback to legacy) */}
             <Route
@@ -363,10 +369,19 @@ export default function App() {
             <Route path="/connection" element={<Connection />} />
 
             {/* Auth */}
-            <Route path="/subscribe" element={<Subscribe />} />
-            <Route path="/subscribe/thanks" element={<SubscribeThanks />} />
+            <Route
+              path="/subscribe"
+              element={SITE.payments ? <Subscribe /> : <Navigate to="/free-account" replace />}
+            />
+            <Route
+              path="/subscribe/thanks"
+              element={SITE.payments ? <SubscribeThanks /> : <Navigate to="/free-account" replace />}
+            />
             <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
+            <Route
+              path="/signup"
+              element={SITE.payments ? <Signup /> : <Navigate to="/free-account" replace />}
+            />
             <Route path="/free-account" element={<FreeAccountForm />} />
             <Route path="/forgot" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />

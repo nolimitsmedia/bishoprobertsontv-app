@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../api";
+import { SITE } from "../../config/site";
 
 /* ────────────────────────────── tiny utils ────────────────────────────── */
 function fmtDate(d) {
@@ -366,9 +367,11 @@ export default function AccountHome() {
         </div>
 
         <div style={{ display: "flex", gap: 10 }}>
-          <Link className="btn" to="/subscribe">
-            Upgrade
-          </Link>
+          {SITE.payments ? (
+            <Link className="btn" to="/subscribe">
+              Upgrade
+            </Link>
+          ) : null}
         </div>
       </div>
 

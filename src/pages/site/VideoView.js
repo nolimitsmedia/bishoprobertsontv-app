@@ -773,9 +773,16 @@ export default function VideoView() {
     return candidate ? absUrl(candidate) : "";
   }, [video?.playback_url, video?.video_url, video?.hls_url, video?.embed_url]);
 
+  // Viewer group (e.g. Partners): signed in, but the server only sent the
+  // preview because this video is for a group the viewer isn't in.
+  const groupLocked = isAuthed && !!video?.requires_group;
+  const groupLabel = video?.requires_group_label || "Partners";
+  // Full video allowed: signed in and not held back by a group.
+  const fullAccess = isAuthed && !groupLocked;
+
   const bunnyEmbedUrl = useMemo(
-    () => buildBunnyEmbedUrl(video, isAuthed ? iframeStartSeconds : 0, true), // autoplay for everyone
-    [video, isAuthed, iframeStartSeconds],
+    () => buildBunnyEmbedUrl(video, fullAccess ? iframeStartSeconds : 0, true), // autoplay for everyone
+    [video, fullAccess, iframeStartSeconds],
   );
   const previewBunnyEmbedUrl = useMemo(
     () => buildPreviewBunnyEmbedUrl(video),
@@ -787,9 +794,9 @@ export default function VideoView() {
   // full video in the Bunny player, stopped at the preview length below.
   const activeBunnyEmbedUrl = useMemo(() => {
     if (!isBunnyStream) return "";
-    if (isAuthed) return bunnyEmbedUrl;
+    if (fullAccess) return bunnyEmbedUrl;
     return previewBunnyEmbedUrl || bunnyEmbedUrl;
-  }, [isBunnyStream, isAuthed, bunnyEmbedUrl, previewBunnyEmbedUrl]);
+  }, [isBunnyStream, fullAccess, bunnyEmbedUrl, previewBunnyEmbedUrl]);
 
   // main poster fallback
   const poster = useMemo(() => {
@@ -818,10 +825,10 @@ export default function VideoView() {
   }, [video]);
 
   const requiresLoginForPlayback =
-    !isAuthed && (video?.requires_login || video?.is_premium !== false);
+    !fullAccess && (video?.requires_login || video?.is_premium !== false);
   const previewActive = requiresLoginForPlayback && previewSeconds > 0;
   // Release 2.3: a real preview clip (Bunny) is itself the preview.
-  const clipPreview = !isAuthed && previewActive && !!previewBunnyEmbedUrl;
+  const clipPreview = !fullAccess && previewActive && !!previewBunnyEmbedUrl;
   const hardLoginGate =
     requiresLoginForPlayback &&
     (!srcUrl || !(previewSeconds > 0)) &&
@@ -833,12 +840,12 @@ export default function VideoView() {
   // MediaCage DRM: Bunny videos only play in Bunny's player, so signed-out
   // previews use it too (the server can't build an HLS preview of DRM videos).
   const limitBunnyPreview =
-    !isAuthed && isBunnyStream && previewActive && !previewBunnyEmbedUrl;
+    !fullAccess && isBunnyStream && previewActive && !previewBunnyEmbedUrl;
   const useBunnyStreamPlayer = useMemo(() => {
     return (
-      (isAuthed || previewActive) && isBunnyStream && !!activeBunnyEmbedUrl
+      (fullAccess || previewActive) && isBunnyStream && !!activeBunnyEmbedUrl
     );
-  }, [isAuthed, previewActive, isBunnyStream, activeBunnyEmbedUrl]);
+  }, [fullAccess, previewActive, isBunnyStream, activeBunnyEmbedUrl]);
   const previewLimitRef = useRef({ on: false, seconds: 0, clip: false });
   previewLimitRef.current = {
     on: limitBunnyPreview,
@@ -2096,6 +2103,20 @@ export default function VideoView() {
     };
   }, [useBunnyStreamPlayer, startedMuted, soundOn, turnSoundOn, appleSafari]);
 
+  // Same for the built-in player (free preview, MP4/HLS): the browser made it
+  // start muted, so the first click / tap / key press anywhere turns sound on.
+  useEffect(() => {
+    if (useBunnyStreamPlayer || !needsUnmute) return undefined;
+    const once = () => unmuteNativeVideo();
+    window.addEventListener("pointerdown", once, { once: true });
+    window.addEventListener("keydown", once, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", once);
+      window.removeEventListener("keydown", once);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [useBunnyStreamPlayer, needsUnmute]);
+
   /* ------------ Release 2.0 Part B: shared "Up next" -------------- */
   // Playlist continuation first, then the next video. Used by the built-in
   // player and the Bunny iframe player alike.
@@ -2426,19 +2447,22 @@ export default function VideoView() {
                         the player for sound
                       </p>
                     ) : null}
-                    {!isAuthed &&
+                    {!fullAccess &&
                       !ctaHidden &&
                       (previewBunnyEmbedUrl || limitBunnyPreview) && (
                         <div className="vv-bunny-preview-cta">
                           <span>
                             {`Free preview: first ${Math.round(previewSeconds / 60) || 1} min`}
+                            {groupLocked ? ` · This video is for ${groupLabel}` : ""}
                           </span>
-                          <button
-                            className="vv-btn primary"
-                            onClick={goLoginWithResume}
-                          >
-                            Log in to watch full video
-                          </button>
+                          {groupLocked ? null : (
+                            <button
+                              className="vv-btn primary"
+                              onClick={goLoginWithResume}
+                            >
+                              Log in to watch full video
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="vv-ctaClose"
@@ -2590,17 +2614,28 @@ export default function VideoView() {
                 {(!useBunnyStreamPlayer || limitBunnyPreview || clipPreview) &&
                   (hardLoginGate || (previewActive && previewHit)) && (
                     <div className="vv-gate">
-                      <div className="vv-gate-inner">
-                        <p style={{ marginTop: 0 }}>
-                          Please log in to watch the full video.
-                        </p>
-                        <button
-                          className="vv-btn primary"
-                          onClick={goLoginWithResume}
-                        >
-                          Log in
-                        </button>
-                      </div>
+                      {groupLocked ? (
+                        <div className="vv-gate-inner">
+                          <p style={{ marginTop: 0 }}>
+                            This video is for {groupLabel}.
+                          </p>
+                          <p className="vv-muted" style={{ margin: 0 }}>
+                            Contact the ministry if you'd like to join.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="vv-gate-inner">
+                          <p style={{ marginTop: 0 }}>
+                            Please log in to watch the full video.
+                          </p>
+                          <button
+                            className="vv-btn primary"
+                            onClick={goLoginWithResume}
+                          >
+                            Log in
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
               </div>
