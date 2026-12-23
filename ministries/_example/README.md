@@ -60,17 +60,30 @@ Then in **Library › Security**:
 - Leave **CDN token authentication** OFF.
 
 ## 4. Set up the database and check the server
-In **Render › Shell** for the new service:
-```
-node scripts/setup-customer.js --site-name "Grace Church TV" \
-     --owner-name "Pastor Ann" --owner-email ann@gracechurch.org
-node scripts/check-env.js
-```
-- `setup-customer.js` creates every table from `db/base_schema.sql`, runs the
-  migrations, creates the Owner account and sets the name. It asks for the
-  Owner's password, so type it there, never in chat or email. It refuses a
-  database that already has pages.
-- `check-env.js` must end with `0 problem(s)`. Warnings (!) are worth reading.
+Run these from your own computer, in PowerShell inside `server-api`. Render's free
+plan has no Shell, and you don't need it.
+
+1. Set up the database. Put the new ministry's Railway `DATABASE_URL` in this
+   window only, then run setup:
+   ```
+   $env:DATABASE_URL = "<the new ministry's Railway DATABASE_URL>"
+   node scripts/setup-customer.js --site-name "Grace Church TV" --owner-name "Pastor Ann" --owner-email ann@gracechurch.org
+   ```
+   - It creates every table from `db/base_schema.sql`, runs the migrations,
+     creates the Owner account and sets the name.
+   - It asks for the Owner's password. Type it there, never in chat or email.
+   - It refuses a database that already has pages, so it can't overwrite another
+     ministry.
+   - Close this PowerShell window afterwards. The address set with `$env:` lasts
+     only for that window, so nothing else can use it by mistake.
+   - Your own `server-api/.env` (BishopRobertson.TV's) is never used for this:
+     the `$env:DATABASE_URL` you set wins.
+2. Check the server settings:
+   - In Render › Environment, click **Export › Download .env**.
+   - Save it OUTSIDE the project folder, e.g. `Downloads\grace.env`.
+   - Run: `node --env-file="$HOME\Downloads\grace.env" scripts/check-env.js`
+   - It must end with `0 problem(s)`. Warnings (!) are worth reading.
+   - Delete the downloaded file afterwards: it holds the ministry's keys.
 
 ## 5. Website
 1. Copy `ministries/bishoprobertson-tv` and rename the copy to the ministry's
