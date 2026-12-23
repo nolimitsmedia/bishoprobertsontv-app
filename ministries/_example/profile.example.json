@@ -1,0 +1,18 @@
+{
+  "site_name": "Grace Church TV",
+  "short_name": "Grace TV",
+  "description": "Sermons, worship and live services from Grace Church.",
+  "app_description": "Sermons and live services from Grace Church.",
+  "site_url": "https://tv.nolimitsmedia.com/grace-church",
+  "api_url": "https://grace-church-api.onrender.com",
+  "theme_color": "#0b2545",
+  "background_color": "#0b2545",
+  "timezone": "America/Chicago",
+  "lang": "en",
+  "payments": false,
+  "access_groups": "partners:Partners",
+  "contact_email": "office@gracechurch.org",
+  "contact_phone": "512-555-0100",
+  "contact_address": ["12 Main St", "Austin, Texas 78701"],
+  "contact_hours": "Tuesday – Friday, 10:00 AM – 4:00 PM CT"
+}

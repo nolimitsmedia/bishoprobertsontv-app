@@ -22,6 +22,21 @@ const folders = fs.existsSync(DIR)
 const problems = [];
 const ok = [];
 const seen = new Map();
+// Each ministry needs its OWN API server (and database). A copied profile that
+// still points at another ministry's server would show that ministry's videos
+// and members, so two folders may never share one api_url.
+const apiOwner = new Map();
+for (const f of folders) {
+  try {
+    const p = JSON.parse(fs.readFileSync(path.join(DIR, f, "profile.json"), "utf8"));
+    const api = String(p.api_url || "").trim().replace(/\/+$/, "").toLowerCase();
+    if (!api) continue;
+    if (!apiOwner.has(api)) apiOwner.set(api, []);
+    apiOwner.get(api).push(f);
+  } catch {
+    /* reported below */
+  }
+}
 for (const f of folders) {
   if (only.length && !only.includes(f)) continue;
   const file = path.join(DIR, f, "profile.json");
@@ -48,6 +63,14 @@ for (const f of folders) {
   if (folder && folder !== f)
     problems.push(`${f}: folder name must match the address (site_url ends in /${folder})`);
   if (seen.has(folder)) problems.push(`${f}: same address as ${seen.get(folder)}`);
+  {
+    const api = String(p.api_url || "").trim().replace(/\/+$/, "").toLowerCase();
+    const sharing = (apiOwner.get(api) || []).filter((x) => x !== f);
+    if (api && sharing.length)
+      problems.push(
+        `${f}: api_url is the same as ${sharing.join(", ")} — each ministry needs its own API server and database`,
+      );
+  }
   seen.set(folder, f);
   // Full profile rules (sizes, colors, reserved names…) from apply-profile.
   try {
