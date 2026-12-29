@@ -93,7 +93,9 @@ plan has no Shell, and you don't need it.
    - `api_url` = the ministry's **own** Render address from step 2. The check
      refuses two ministries sharing a server.
    - `payments`: `false` = free accounts only, with no Subscribe or pricing
-     pages. Leave it out to keep payments on.
+     pages. The starting Terms and Privacy pages then describe free accounts,
+     with no billing or Stripe (`profile-env.js` turns this into the server
+     setting `PAYMENTS=false`). Leave it out to keep payments on.
    - `contact_*`: the Contact page details (step 2's `profile-env.js` turns them
      into server settings).
    - Remove `community_channels` unless the ministry has its own channels.
