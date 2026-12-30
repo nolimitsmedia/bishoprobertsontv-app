@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../api";
 import { SITE } from "../../config/site";
+import DeleteAccountCard from "../../components/account/DeleteAccountCard";
 
 /* ────────────────────────────── tiny utils ────────────────────────────── */
 function fmtDate(d) {
@@ -537,6 +538,7 @@ export default function AccountHome() {
           </div>
         </div>
       </div>
+      <DeleteAccountCard />
     </div>
   );
 }

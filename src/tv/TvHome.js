@@ -136,6 +136,12 @@ export default function TvHome() {
               </div>
             </section>
           ) : null}
+          {!hero && !live.live && !rows.length ? (
+            <div className="tv-empty tv-empty--library">
+              <p className="tv-hero-title">No videos yet</p>
+              <p className="tv-meta">New messages will appear here as soon as they're added.</p>
+            </div>
+          ) : null}
           {rows.map((row) => (
             <section key={row.key || row.title} className="tv-row" aria-label={row.title}>
               <h2 className="tv-row-title">{row.title}</h2>
@@ -174,6 +180,12 @@ export default function TvHome() {
           ))}
         </>
       )}
+      {signed ? (
+        <p className="tv-account-note">
+          Manage or delete your account at{" "}
+          {String(SITE.url || "").replace(/^https?:\/\//, "").replace(/\/$/, "")}/#/delete-account
+        </p>
+      ) : null}
     </div>
   );
 }

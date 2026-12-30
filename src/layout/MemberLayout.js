@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import api from "../api";
+import { SITE } from "../config/site";
 import "./MemberLayout.css";
 import "./MemberModern.css";
 
@@ -130,14 +131,19 @@ export default function MemberLayout() {
           {/* LIVE EVENTS — ONLY ADMINS CAN SEE */}
           {isAdmin && link("/studio/live", "Live events")}
 
-          {/* Mobile & TV Apps — hidden on Free */}
-          {!isFree && (
+          {/* Mobile & TV Apps — for everyone when the site has no paid plans
+              (SITE.payments off); otherwise hidden on Free as before */}
+          {(!isFree || !SITE.payments) && (
             <>
               <div className="ml-section">Mobile & TV Apps</div>
               {link("/account/apps", "Mobile & TV Apps")}
-              {link("/tv/activate", "TV Activate (test)")}
+              {isAdmin && link("/tv/activate", "TV Activate (test)")}
             </>
           )}
+
+          {/* Settings — everyone (Google Play: account deletion) */}
+          <div className="ml-section">Settings</div>
+          {link("/account/delete", "Delete account")}
 
           {/* Explore — hidden on Free */}
           {!isFree && (

@@ -64,6 +64,8 @@ const Community = lazy(() => import("./pages/public/Community"));
 const CommunityNew = lazy(() => import("./pages/public/CommunityNew"));
 const CommunityPost = lazy(() => import("./pages/public/CommunityPost"));
 const AccountHome = lazy(() => import("./pages/account/AccountHome"));
+const DeleteAccount = lazy(() => import("./pages/public/DeleteAccount"));
+const DeleteAccountCard = lazy(() => import("./components/account/DeleteAccountCard"));
 const MobileTvApps = lazy(() => import("./pages/account/MobileTvApps"));
 const UploadPage = lazy(() => import("./pages/studio/UploadPage"));
 const LiveCreatePage = lazy(() => import("./pages/studio/LiveCreatePage"));
@@ -377,6 +379,9 @@ export default function App() {
               path="/subscribe/thanks"
               element={SITE.payments ? <SubscribeThanks /> : <Navigate to="/free-account" replace />}
             />
+            {/* Account deletion: how-to page (Google Play link) and confirmation */}
+            <Route path="/delete-account" element={<DeleteAccount />} />
+            <Route path="/account-deleted" element={<DeleteAccount />} />
             <Route path="/login" element={<Login />} />
             <Route
               path="/signup"
@@ -456,6 +461,7 @@ export default function App() {
               element={<PlaylistEditor />}
             />
             <Route path="/account/apps" element={<MobileTvApps />} />
+            <Route path="/account/delete" element={<DeleteAccountCard />} />
           </Route>
 
           {/* ---------- STUDIO / CONTENT MANAGEMENT ---------- */}

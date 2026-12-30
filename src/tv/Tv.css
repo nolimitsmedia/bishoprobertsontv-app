@@ -114,7 +114,7 @@ html.tv-mode body {
   margin: 0 0 0.6vw;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  font-size: 0.95vw;
+  font-size: 1.1vw;
   font-weight: 800;
   color: #c4b5fd;
 }
@@ -131,7 +131,7 @@ html.tv-mode body {
 .tv-meta {
   margin: 0 0 1.4vw;
   color: #c9c3d6;
-  font-size: 1.1vw;
+  font-size: 1.25vw;
 }
 
 /* Rows */
@@ -180,7 +180,7 @@ html.tv-mode body {
 .tv-tile-title {
   display: block;
   padding: 0.6vw 0.8vw 0.8vw;
-  font-size: 1vw;
+  font-size: 1.2vw;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -341,7 +341,7 @@ html.tv-mode body {
 }
 .tv-player-hint {
   margin-top: 0.5vw;
-  font-size: 0.95vw;
+  font-size: 1.15vw;
   color: #c9c3d6;
 }
 
@@ -359,7 +359,7 @@ html.tv-mode body {
   background: #dc2626;
   color: #fff;
   font-weight: 800;
-  font-size: 0.95vw;
+  font-size: 1.1vw;
   letter-spacing: 0.06em;
   white-space: nowrap;
 }
@@ -377,7 +377,7 @@ html.tv-mode body {
 }
 .tv-next-live {
   margin-right: 1.4vw;
-  font-size: 1.05vw;
+  font-size: 1.2vw;
   color: #c9c3d6;
   white-space: nowrap;
 }
@@ -485,4 +485,17 @@ html.tv-mode body {
 .tv-search-right .tv-row-title {
   padding: 0;
   margin: 0 0 0.6vw;
+}
+
+.tv-empty--library {
+  position: static;
+  min-height: 60vh;
+}
+
+/* Account note at the bottom of TV home (Google Play: where to delete an account) */
+.tv-account-note {
+  margin: 28px 0 8px;
+  font-size: 20px;
+  opacity: 0.6;
+  text-align: center;
 }
